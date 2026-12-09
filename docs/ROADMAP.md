@@ -1,5 +1,24 @@
 # Roadmap
 
+## Cronograma (aprovado em 09/12/2026)
+
+Premissas: desenvolvimento solo, em meio período, a partir de 09/12/2026.
+As datas são estimativas e podem ser ajustadas conforme o ritmo real.
+
+| Fase | Período | Entrega |
+|---|---|---|
+| Fase 0 — Concluir a fundação | 09/12 a 22/12/2026 | Projeto Unity criado, build vazio validado no Android e no Quest, decisões registradas em ADR |
+| Pausa de fim de ano | 23/12/2026 a 04/01/2027 | — |
+| Fase 1 — Vertical slice | 05/01 a 06/02/2027 | Primeira batalha jogável de ponta a ponta |
+| Fase 2 — Descoberta e coleção mobile | 09/02 a 06/03/2027 | Primeiro teste de scan no mundo real |
+| Fase 3 — Experiência imersiva no Quest | 09/03 a 27/03/2027 | Demonstração imersiva curta |
+| Fase 4 — Integração e avaliação | 30/03 a 17/04/2027 | MVP validado em 17/04/2027 |
+
+Em paralelo, os modelos 3D das criaturas do MVP seguem no mesmo período:
+Veltrix em janeiro, Nymara em fevereiro, Lodara e o Lagarto do Deserto em
+março, para entrarem nas Fases 1 e 2 conforme ficarem prontos.
+
+
 ## Fase 0: Fundação e pré-produção
 
 - [x] Registrar visão, pilares, gameplay e arquitetura candidata.
