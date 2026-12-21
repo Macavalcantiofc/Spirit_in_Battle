@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1fe76f6b65ef59b95146a500f415f896, type: 3}
+  m_Name: Veltrix
+  m_EditorClassIdentifier: 
+  creatureId: "agile-01"
+  creatureName: "Veltrix"
+  description: "Um espírito de vento em forma de ave de rapina blindada que vive nas falésias e cristas de serra onde o vento nunca para. Rápida, frágil, ataca e some."
+  affinity: "Vento"
+  health: 75
+  power: 70
+  defense: 45
+  mobility: 95
+  basicAttack: "Lâmina de Vento"
+  specialAbility: "Rajada Fantasma"
+  visualAsset: "veltrix-concept-v2.webp"
+  notes: "Esboco 2D v2 aprovado. Modelo 3D ainda nao criado."
