@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spirit in Battle</title>
+<meta name="description" content="Spirit in Battle — jogo geolocalizado de exploração, coleta de criaturas e combate. Explore lugares reais, escaneie criaturas e transforme-se nelas para lutar.">
+<style>
+  :root{
+    --bg:#0b0f1a; --bg2:#111830; --card:#161f3d; --card2:#1c2750;
+    --text:#eef1ff; --muted:#a7b0d8; --line:#2a3768;
+    --terra:#e08a3c; --vento:#7fd8c9; --agua:#4aa8e0; --veneno:#9ed65a; --areia:#e6c65a;
+    --accent:#ffb347;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+    background:
+      radial-gradient(900px 500px at 85% -10%, rgba(74,168,224,.18), transparent 60%),
+      radial-gradient(800px 500px at -10% 20%, rgba(224,138,60,.14), transparent 60%),
+      radial-gradient(700px 600px at 50% 115%, rgba(158,214,90,.10), transparent 60%),
+      var(--bg);
+    color:var(--text); line-height:1.55; min-height:100vh;
+  }
+  a{color:var(--accent);}
+  .wrap{max-width:1080px; margin:0 auto; padding:0 16px 48px;}
+
+  /* ---------- Hero ---------- */
+  header.hero{text-align:center; padding:44px 16px 26px;}
+  .hero .sigil{font-size:54px; line-height:1; filter:drop-shadow(0 6px 18px rgba(255,179,71,.35));}
+  .hero h1{
+    font-size:clamp(34px,7vw,58px); letter-spacing:.5px; margin:10px 0 6px;
+    background:linear-gradient(92deg,#ffd98a,#ffb347 35%,#7fd8c9 75%,#4aa8e0);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .hero p.tag{color:var(--muted); font-size:clamp(15px,2.6vw,19px); max-width:680px; margin:0 auto;}
+  .hero .badges{margin-top:16px; display:flex; gap:8px; justify-content:center; flex-wrap:wrap;}
+  .badge{background:rgba(255,255,255,.06); border:1px solid var(--line); color:var(--muted);
+    padding:5px 12px; border-radius:999px; font-size:13px;}
+  .badge b{color:var(--text);}
+
+  /* ---------- Tabs ---------- */
+  nav.tabs{
+    position:sticky; top:0; z-index:50; display:flex; gap:6px; justify-content:center;
+    padding:10px 8px; margin:6px -16px 22px;
+    background:rgba(11,15,26,.88); backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);
+  }
+  nav.tabs button{
+    appearance:none; border:1px solid var(--line); background:var(--bg2); color:var(--muted);
+    font:inherit; font-weight:600; font-size:15px; padding:10px 18px; border-radius:999px;
+    cursor:pointer; transition:all .18s ease;
+  }
+  nav.tabs button:hover{color:var(--text); border-color:var(--accent);}
+  nav.tabs button.active{
+    color:#1a1206; border-color:transparent;
+    background:linear-gradient(92deg,#ffd98a,#ffb347);
+    box-shadow:0 4px 18px rgba(255,179,71,.35);
+  }
+  section.tab{display:none; animation:fade .25s ease;}
+  section.tab.active{display:block;}
+  @keyframes fade{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:none;}}
+
+  /* ---------- Generic blocks ---------- */
+  h2.sec{font-size:clamp(22px,4vw,30px); margin:26px 0 10px;}
+  h2.sec .ico{margin-right:8px;}
+  p.lead{color:var(--muted); max-width:760px;}
+  .grid{display:grid; gap:14px; margin-top:16px;}
+  .grid.cols3{grid-template-columns:repeat(auto-fit,minmax(240px,1fr));}
+  .grid.cols2{grid-template-columns:repeat(auto-fit,minmax(280px,1fr));}
+  .card{
+    background:linear-gradient(160deg,var(--card2),var(--card));
+    border:1px solid var(--line); border-radius:16px; padding:18px;
+  }
+  .card h3{font-size:18px; margin-bottom:6px;}
+  .card p{color:var(--muted); font-size:15px;}
+  .card .big{font-size:34px; line-height:1; margin-bottom:10px;}
+
+  /* Loop */
+  .loop{display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:16px;}
+  .loop .step{
+    background:var(--card); border:1px solid var(--line); border-radius:12px;
+    padding:10px 14px; font-weight:700; font-size:15px; text-align:center;
+  }
+  .loop .step small{display:block; font-weight:400; color:var(--muted); font-size:12px; margin-top:2px;}
+  .loop .arrow{color:var(--accent); font-weight:900;}
+
+  /* Timeline */
+  .timeline{margin-top:16px; border-left:3px solid var(--line); padding-left:20px; display:grid; gap:18px;}
+  .timeline .ev{position:relative;}
+  .timeline .ev::before{
+    content:""; position:absolute; left:-29px; top:5px; width:15px; height:15px; border-radius:50%;
+    background:var(--bg); border:3px solid var(--accent);
+  }
+  .timeline .when{color:var(--accent); font-weight:700; font-size:14px; text-transform:uppercase; letter-spacing:.4px;}
+  .timeline h3{font-size:17px; margin:2px 0 3px;}
+  .timeline p{color:var(--muted); font-size:15px; max-width:700px;}
+
+  .callout{
+    margin-top:18px; border:1px solid rgba(255,179,71,.45); border-radius:16px; padding:18px;
+    background:linear-gradient(160deg,rgba(255,179,71,.13),rgba(255,179,71,.04));
+  }
+  .callout h3{font-size:19px; margin-bottom:6px;}
+  .callout p{color:#f3e3c2; font-size:15px;}
+  .callout .shout{font-size:clamp(20px,4.5vw,28px); font-weight:900; color:var(--accent); margin:8px 0;}
+
+  ul.tight{margin:10px 0 0 20px; color:var(--muted); font-size:15px;}
+  ul.tight li{margin:4px 0;}
+  ul.tight b{color:var(--text);}
+
+  /* ---------- Creatures ---------- */
+  .creature{
+    border-radius:20px; overflow:hidden; border:1px solid var(--line);
+    background:linear-gradient(165deg,var(--card2),var(--card));
+    display:flex; flex-direction:column;
+  }
+  .creature .art{
+    height:170px; display:flex; align-items:center; justify-content:center; position:relative;
+    font-size:92px; line-height:1;
+  }
+  .creature .art::after{
+    content:""; position:absolute; inset:auto 0 0 0; height:56px;
+    background:linear-gradient(transparent,rgba(11,15,26,.55));
+  }
+  .art.terra{background:radial-gradient(circle at 50% 78%,rgba(224,138,60,.55),transparent 62%),linear-gradient(180deg,#3a2413,#241708);}
+  .art.vento{background:radial-gradient(circle at 50% 78%,rgba(127,216,201,.45),transparent 62%),linear-gradient(180deg,#123a3a,#0a2426);}
+  .art.agua{background:radial-gradient(circle at 50% 78%,rgba(74,168,224,.5),transparent 62%),linear-gradient(180deg,#12345a,#0a1e38);}
+  .art.veneno{background:radial-gradient(circle at 50% 78%,rgba(158,214,90,.42),transparent 62%),linear-gradient(180deg,#243a14,#14240a);}
+  .art.areia{background:radial-gradient(circle at 50% 78%,rgba(230,198,90,.45),transparent 62%),linear-gradient(180deg,#3d3010,#261d08);}
+  .creature .body{padding:16px 18px 18px; display:flex; flex-direction:column; gap:10px; flex:1;}
+  .creature h3{font-size:23px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
+  .chip{font-size:12px; font-weight:700; padding:3px 10px; border-radius:999px; color:#10131f;}
+  .chip.terra{background:var(--terra);} .chip.vento{background:var(--vento);}
+  .chip.agua{background:var(--agua);} .chip.veneno{background:var(--veneno);}
+  .chip.areia{background:var(--areia);}
+  .chip.role{background:rgba(255,255,255,.12); color:var(--text); border:1px solid var(--line);}
+  .habitat{color:var(--muted); font-size:14px;}
+  .habitat b{color:var(--text);}
+  .stats{display:grid; gap:7px; margin-top:2px;}
+  .stat{display:grid; grid-template-columns:86px 1fr 34px; align-items:center; gap:10px; font-size:13px;}
+  .stat .lbl{color:var(--muted); font-weight:600;}
+  .stat .val{text-align:right; font-weight:700;}
+  .bar{height:10px; border-radius:999px; background:rgba(255,255,255,.09); overflow:hidden;}
+  .bar i{display:block; height:100%; border-radius:999px; width:0; transition:width .8s ease;}
+  .bar i.terra{background:linear-gradient(90deg,#b45f1d,var(--terra));}
+  .bar i.vento{background:linear-gradient(90deg,#3d9c8c,var(--vento));}
+  .bar i.agua{background:linear-gradient(90deg,#2b6ea8,var(--agua));}
+  .bar i.veneno{background:linear-gradient(90deg,#639c33,var(--veneno));}
+  .bar i.areia{background:linear-gradient(90deg,#b39635,var(--areia));}
+  .bar.unknown i{width:100% !important; background:repeating-linear-gradient(45deg,rgba(230,198,90,.35) 0 8px,rgba(230,198,90,.12) 8px 16px);}
+  .moves{display:grid; gap:8px; margin-top:auto;}
+  .move{background:rgba(255,255,255,.05); border:1px solid var(--line); border-radius:12px; padding:10px 12px; font-size:14px;}
+  .move .kind{font-size:11px; font-weight:800; letter-spacing:.6px; text-transform:uppercase; color:var(--muted);}
+  .move .name{font-weight:800; font-size:16px;}
+  .move p{color:var(--muted); font-size:13.5px; margin-top:2px;}
+  .note{color:var(--muted); font-size:14px; margin-top:14px;}
+
+  /* ---------- Map ---------- */
+  .map-shell{
+    border:1px solid var(--line); border-radius:20px; overflow:hidden;
+    background:linear-gradient(180deg,#0e2a47,#0a1c33);
+    position:relative;
+  }
+  #worldmap{display:block; width:100%; height:auto; touch-action:pan-y;}
+  #worldmap path.country{
+    stroke:#0b1c30; stroke-width:.55; cursor:pointer;
+    transition:filter .15s ease, opacity .15s ease;
+  }
+  #worldmap path.country:hover{filter:brightness(1.25) saturate(1.2);}
+  #worldmap path.country.selected{stroke:#ffd98a; stroke-width:1.6; filter:brightness(1.3) saturate(1.25);}
+  .map-tools{display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:14px 0;}
+  .map-tools .lbl{color:var(--muted); font-size:14px; font-weight:600;}
+  .quick{
+    appearance:none; font:inherit; font-size:14px; font-weight:600; cursor:pointer;
+    background:var(--bg2); color:var(--text); border:1px solid var(--line);
+    padding:8px 14px; border-radius:999px; transition:all .15s ease;
+  }
+  .quick:hover{border-color:var(--accent); color:var(--accent);}
+  .quick.active{background:linear-gradient(92deg,#ffd98a,#ffb347); color:#1a1206; border-color:transparent;}
+  .map-fallback{padding:34px 22px; text-align:center; color:var(--muted);}
+  .map-fallback .big{font-size:42px; margin-bottom:10px;}
+  .zone-panel{margin-top:16px;}
+  .zone-head{display:flex; align-items:center; gap:12px; flex-wrap:wrap;}
+  .zone-head h3{font-size:26px;}
+  .zone-tag{font-size:12px; font-weight:800; letter-spacing:.5px; text-transform:uppercase;
+    background:rgba(255,179,71,.16); color:var(--accent); border:1px solid rgba(255,179,71,.4);
+    padding:4px 10px; border-radius:999px;}
+  .zone-desc{color:var(--muted); margin-top:8px; max-width:820px;}
+  .zone-creatures{display:grid; gap:10px; margin-top:14px; grid-template-columns:repeat(auto-fit,minmax(230px,1fr));}
+  .zc{display:flex; gap:12px; align-items:flex-start; background:rgba(255,255,255,.05);
+    border:1px solid var(--line); border-radius:14px; padding:12px 14px;}
+  .zc .face{font-size:36px; line-height:1;}
+  .zc h4{font-size:16px;}
+  .zc p{color:var(--muted); font-size:13.5px;}
+  .sp-map{margin-top:16px; border:1px solid var(--line); border-radius:16px; overflow:hidden; background:#0d2138;}
+  .sp-map svg{display:block; width:100%; height:auto;}
+  .legend{display:flex; gap:14px; flex-wrap:wrap; padding:12px 14px; font-size:13px; color:var(--muted);
+    border-top:1px solid var(--line); background:rgba(0,0,0,.18);}
+  .legend span{display:inline-flex; align-items:center; gap:6px;}
+  .dot{width:12px; height:12px; border-radius:50%; display:inline-block; border:2px solid rgba(255,255,255,.7);}
+  .pin-legend{font-size:15px;}
+
+  footer{margin-top:44px; padding-top:20px; border-top:1px solid var(--line);
+    text-align:center; color:var(--muted); font-size:14px;}
+  footer .flame{font-size:20px;}
+  @media (max-width:560px){
+    nav.tabs button{padding:9px 13px; font-size:14px;}
+    .stat{grid-template-columns:74px 1fr 30px;}
+    .creature .art{height:140px; font-size:76px;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <div class="sigil">🐉</div>
+    <h1>Spirit in Battle</h1>
+    <p class="tag">Explore lugares reais, encontre pontos de descoberta, escaneie e colete criaturas — depois <b>transforme-se em uma delas</b> para lutar.</p>
+    <div class="badges">
+      <span class="badge">📱 <b>Mobile primeiro</b></span>
+      <span class="badge">🥽 Meta Quest MR/VR <b>opcional</b></span>
+      <span class="badge">🌍 Criaturas <b>100% originais</b></span>
+      <span class="badge">🎯 MVP 0.1 em construção</span>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Seções do jogo">
+    <button role="tab" data-tab="jogo" class="active">🎮 O Jogo</button>
+    <button role="tab" data-tab="personagens">🐲 Personagens</button>
+    <button role="tab" data-tab="mapa">🗺️ Mapa</button>
+  </nav>
+
+  <!-- ================= ABA: O JOGO ================= -->
+  <section class="tab active" id="tab-jogo">
+    <h2 class="sec"><span class="ico">🌍</span>O mundo real é o tabuleiro</h2>
+    <p class="lead">
+      <b>Spirit in Battle</b> é um jogo geolocalizado de exploração, escaneamento/coleta de criaturas e combate.
+      Você caminha pelo mundo real, descobre pontos escondidos no mapa, escaneia as criaturas que vivem ali e
+      monta sua coleção. Na hora da batalha, você não comanda de longe: <b>você se transforma na criatura</b> e luta como ela.
+    </p>
+    <p class="lead" style="margin-top:10px;">
+      Cada criatura é uma <b>ambientalista</b>: vive num habitat que combina com seu elemento, seus poderes e seu jeito de lutar —
+      o guardião de pedra nas montanhas, a canalizadora nas águas, o trapaceiro nas areias. A estrutura de tribos por habitat
+      e o local influenciando a batalha são inspirados em <i>Chaotic</i>, mas todos os personagens, nomes e visuais são originais.
+    </p>
+
+    <h2 class="sec"><span class="ico">🔁</span>O loop do jogo</h2>
+    <div class="loop" aria-label="Ciclo principal do jogo">
+      <span class="step">🧭 Explorar<small>andar pelo mundo real</small></span><span class="arrow">→</span>
+      <span class="step">📍 Encontrar<small>ponto de descoberta</small></span><span class="arrow">→</span>
+      <span class="step">📷 Escanear<small>capturar a criatura</small></span><span class="arrow">→</span>
+      <span class="step">🗂️ Coletar<small>montar sua coleção</small></span><span class="arrow">→</span>
+      <span class="step">✅ Escolher<small>quem vai pra luta</small></span><span class="arrow">→</span>
+      <span class="step">✨ Transformar<small>virar a criatura</small></span><span class="arrow">→</span>
+      <span class="step">⚔️ Lutar<small>arena de combate</small></span><span class="arrow">→</span>
+      <span class="step">⬆️ Evoluir<small>ficar mais forte</small></span>
+    </div>
+
+    <div class="grid cols3">
+      <div class="card">
+        <div class="big">📱</div>
+        <h3>Mobile primeiro</h3>
+        <p>O jogo nasce no celular: mapa, descoberta e batalha pensados para jogar na rua, no parque, na praça do bairro.</p>
+      </div>
+      <div class="card">
+        <div class="big">🥽</div>
+        <h3>Quest como extensão</h3>
+        <p>Meta Quest MR/VR é uma extensão imersiva <b>opcional</b> — nunca obrigatória para o loop principal.</p>
+      </div>
+      <div class="card">
+        <div class="big">🛡️</div>
+        <h3>Segurança em primeiro lugar</h3>
+        <p>Nunca exigir olhar para a tela andando ou dirigindo, e nada de incentivar lugares privados ou perigosos.</p>
+      </div>
+    </div>
+
+    <h2 class="sec"><span class="ico">🎯</span>MVP 0.1 — a primeira versão jogável</h2>
+    <p class="lead">Escopo enxuto e testável, feito para validar a diversão do loop antes de crescer:</p>
+    <ul class="tight">
+      <li><b>1 área de teste</b> controlada no mundo real;</li>
+      <li><b>3 pontos de descoberta</b> para encontrar e escanear;</li>
+      <li><b>5 criaturas originais</b> colecionáveis (veja a aba Personagens);</li>
+      <li>coleção salva no aparelho, escolha + transformação e <b>batalha local em arena</b> contra oponente do jogo.</li>
+    </ul>
+    <p class="lead" style="margin-top:10px;">
+      Critério de sucesso: um jogador de primeira viagem encontra um ponto, escaneia, vê a coleção,
+      escolhe uma criatura, batalha e entende a luta <b>sem ajuda de ninguém</b>.
+    </p>
+
+    <div class="callout">
+      <h3>🎙️ Mecânica proposta: especial ativado por voz</h3>
+      <p>Inspirado no <b>Mage Arena</b>, o ataque especial pode ser ativado <b>falando de verdade</b>:</p>
+      <p class="shout">“Muralha Sísmica!” 🪨</p>
+      <p>Você grita o nome do especial e a criatura executa. Combina com a fantasia de <i>ser</i> a criatura —
+      e com a segurança do jogo: falar não exige olhar para a tela. É uma proposta em avaliação, ainda não faz parte do MVP.</p>
+    </div>
+
+    <h2 class="sec"><span class="ico">🗓️</span>Cronograma</h2>
+    <div class="timeline">
+      <div class="ev">
+        <div class="when">Fase 0 · até 22/12/2026</div>
+        <h3>Concluir a fundação</h3>
+        <p>Base técnica do projeto, decisões de arquitetura e primeiro build vazio rodando no celular de teste.</p>
+      </div>
+      <div class="ev">
+        <div class="when">Pausa de fim de ano · 23/12/2026 a 04/01/2027</div>
+        <h3>Recarregar as energias</h3>
+        <p>Pausa programada antes de acelerar o desenvolvimento.</p>
+      </div>
+      <div class="ev">
+        <div class="when">Fases 1 a 4 · jan a abr/2027</div>
+        <h3>Da vertical slice à integração</h3>
+        <p>Fatias jogáveis, descoberta e coleta no mobile, experiência imersiva no Quest e integração final.</p>
+      </div>
+      <div class="ev">
+        <div class="when">17/04/2027 · alvo</div>
+        <h3>🏆 MVP validado</h3>
+        <p>Meta: MVP 0.1 jogável e validado com jogador real.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= ABA: PERSONAGENS ================= -->
+  <section class="tab" id="tab-personagens">
+    <h2 class="sec"><span class="ico">🐲</span>As 5 criaturas do MVP</h2>
+    <p class="lead">Cada criatura é uma ambientalista: o habitat explica o elemento, os poderes e o estilo de luta.
+    Tribos por habitat, personagens 100% originais — só um bruto forte no elenco, o resto vence na velocidade, no controle ou na astúcia.</p>
+
+    <div class="grid cols2" style="margin-top:20px;">
+
+      <!-- Terralith -->
+      <article class="creature">
+        <div class="art terra" aria-hidden="true">🗿</div>
+        <div class="body">
+          <h3>Terralith <span class="chip terra">Terra</span> <span class="chip role">Guardião</span></h3>
+          <p class="habitat">🏔️ Habitat: <b>montanhas e rochas</b> — o golem ancestral que guarda as alturas.</p>
+          <div class="stats">
+            <div class="stat"><span class="lbl">❤️ Vida</span><span class="bar"><i class="terra" data-w="100"></i></span><span class="val">120</span></div>
+            <div class="stat"><span class="lbl">💥 Poder</span><span class="bar"><i class="terra" data-w="46"></i></span><span class="val">55</span></div>
+            <div class="stat"><span class="lbl">🛡️ Defesa</span><span class="bar"><i class="terra" data-w="79"></i></span><span class="val">95</span></div>
+            <div class="stat"><span class="lbl">💨 Mobilidade</span><span class="bar"><i class="terra" data-w="25"></i></span><span class="val">30</span></div>
+          </div>
+          <div class="moves">
+            <div class="move"><div class="kind">Ataque básico</div><div class="name">👊 Soco de Rocha</div></div>
+            <div class="move"><div class="kind">Especial</div><div class="name">🧱 Muralha Sísmica</div>
+              <p>Levanta uma parede de pedra que bloqueia o próximo ataque e empurra o oponente para trás.</p></div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Veltrix -->
+      <article class="creature">
+        <div class="art vento" aria-hidden="true">🦅</div>
+        <div class="body">
+          <h3>Veltrix <span class="chip vento">Vento</span> <span class="chip role">Ágil</span></h3>
+          <p class="habitat">🌬️ Habitat: <b>penhascos e alturas</b> — rápido demais para ser acertado.</p>
+          <div class="stats">
+            <div class="stat"><span class="lbl">❤️ Vida</span><span class="bar"><i class="vento" data-w="63"></i></span><span class="val">75</span></div>
+            <div class="stat"><span class="lbl">💥 Poder</span><span class="bar"><i class="vento" data-w="58"></i></span><span class="val">70</span></div>
+            <div class="stat"><span class="lbl">🛡️ Defesa</span><span class="bar"><i class="vento" data-w="38"></i></span><span class="val">45</span></div>
+            <div class="stat"><span class="lbl">💨 Mobilidade</span><span class="bar"><i class="vento" data-w="79"></i></span><span class="val">95</span></div>
+          </div>
+          <div class="moves">
+            <div class="move"><div class="kind">Ataque básico</div><div class="name">🌀 Lâmina de Vento</div></div>
+            <div class="move"><div class="kind">Especial</div><div class="name">👻 Rajada Fantasma</div>
+              <p>Some numa rajada e reaparece atacando de um ângulo impossível de prever.</p></div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Nymara -->
+      <article class="creature">
+        <div class="art agua" aria-hidden="true">🌊</div>
+        <div class="body">
+          <h3>Nymara <span class="chip agua">Água</span> <span class="chip role">Canalizadora</span></h3>
+          <p class="habitat">💧 Habitat: <b>rios e cachoeiras</b> — canaliza a força da correnteza.</p>
+          <div class="stats">
+            <div class="stat"><span class="lbl">❤️ Vida</span><span class="bar"><i class="agua" data-w="71"></i></span><span class="val">85</span></div>
+            <div class="stat"><span class="lbl">💥 Poder</span><span class="bar"><i class="agua" data-w="54"></i></span><span class="val">65</span></div>
+            <div class="stat"><span class="lbl">🛡️ Defesa</span><span class="bar"><i class="agua" data-w="46"></i></span><span class="val">55</span></div>
+            <div class="stat"><span class="lbl">💨 Mobilidade</span><span class="bar"><i class="agua" data-w="58"></i></span><span class="val">70</span></div>
+          </div>
+          <div class="moves">
+            <div class="move"><div class="kind">Ataque básico</div><div class="name">🌊 Chicote de Correnteza</div></div>
+            <div class="move"><div class="kind">Especial</div><div class="name">🌀 Redemoinho</div>
+              <p>Prende o oponente num vórtice de água que gira, arrasta e desorienta.</p></div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Lodara -->
+      <article class="creature">
+        <div class="art veneno" aria-hidden="true">🐸</div>
+        <div class="body">
+          <h3>Lodara <span class="chip veneno">Veneno</span> <span class="chip role">Tática</span></h3>
+          <p class="habitat">🌿 Habitat: <b>manguezal e pântano</b> — paciência, lodo e armadilhas.</p>
+          <div class="stats">
+            <div class="stat"><span class="lbl">❤️ Vida</span><span class="bar"><i class="veneno" data-w="75"></i></span><span class="val">90</span></div>
+            <div class="stat"><span class="lbl">💥 Poder</span><span class="bar"><i class="veneno" data-w="50"></i></span><span class="val">60</span></div>
+            <div class="stat"><span class="lbl">🛡️ Defesa</span><span class="bar"><i class="veneno" data-w="50"></i></span><span class="val">60</span></div>
+            <div class="stat"><span class="lbl">💨 Mobilidade</span><span class="bar"><i class="veneno" data-w="46"></i></span><span class="val">55</span></div>
+          </div>
+          <div class="moves">
+            <div class="move"><div class="kind">Ataque básico</div><div class="name">🧪 Lodo Ácido</div></div>
+            <div class="move"><div class="kind">Especial</div><div class="name">🕸️ Armadilha de Lodo</div>
+              <p>Prepara o terreno: quem pisa no lodo fica preso e exposto ao próximo golpe.</p></div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Lagarto do Deserto -->
+      <article class="creature">
+        <div class="art areia" aria-hidden="true">🦎</div>
+        <div class="body">
+          <h3>Lagarto do Deserto <span class="chip areia">Areia</span> <span class="chip role">Trapaceiro</span></h3>
+          <p class="habitat">🏜️ Habitat: <b>dunas e planaltos áridos</b> — pequeno, rápido e vence na astúcia.</p>
+          <div class="stats">
+            <div class="stat"><span class="lbl">❤️ Vida</span><span class="bar unknown"><i></i></span><span class="val">?</span></div>
+            <div class="stat"><span class="lbl">💥 Poder</span><span class="bar unknown"><i></i></span><span class="val">?</span></div>
+            <div class="stat"><span class="lbl">🛡️ Defesa</span><span class="bar unknown"><i></i></span><span class="val">?</span></div>
+            <div class="stat"><span class="lbl">💨 Mobilidade</span><span class="bar unknown"><i></i></span><span class="val">?</span></div>
+          </div>
+          <div class="moves">
+            <div class="move"><div class="kind">Nome e atributos</div><div class="name">🚧 Em definição</div>
+              <p>O nome definitivo e os números do Lagarto ainda estão sendo definidos pelo criador — nada aqui é final.</p></div>
+          </div>
+        </div>
+      </article>
+
+    </div>
+    <p class="note">⚖️ Os atributos mostrados são os valores de design atuais do MVP (escala de referência até 120).
+    O Lagarto do Deserto está marcado como <b>em definição</b> de propósito: nome e stats ainda não foram aprovados.</p>
+  </section>
+
+  <!-- ================= ABA: MAPA ================= -->
+  <section class="tab" id="tab-mapa">
+    <h2 class="sec"><span class="ico">🗺️</span>O mapa do mundo, zona a zona</h2>
+    <p class="lead">Cada região do mundo real vira uma <b>zona do jogo</b>, com criaturas ligadas ao bioma local —
+    o habitat manda em quem aparece. <b>Toque num país</b> do mapa-múndi para ver a zona e os monstros da área.
+    Comece pelo <b>Brasil</b> 🇧🇷 para ver o exemplo completo com o mapa de São Paulo.</p>
+
+    <div class="map-tools" id="quick-list" aria-label="Atalhos de países">
+      <span class="lbl">Atalhos:</span>
+    </div>
+
+    <div class="map-shell">
+      <svg id="worldmap" viewBox="0 0 960 500" role="img" aria-label="Mapa-múndi com países clicáveis"></svg>
+      <div class="map-fallback" id="map-fallback" hidden>
+        <div class="big">🧭</div>
+        <p><b>O mapa-múndi não carregou</b> (sem conexão com a biblioteca do mapa).</p>
+        <p>Sem problema: use os <b>atalhos de países</b> acima para explorar as zonas do mesmo jeito. 👆</p>
+      </div>
+    </div>
+    <p class="note">💡 Dica: você pode dar zoom com os dedos/roda do mouse e arrastar o mapa. As zonas e criaturas por país são <b>exemplos de design</b> — o MVP 0.1 tem 1 área de teste e 3 pontos de descoberta.</p>
+
+    <div class="zone-panel card" id="zone-panel" aria-live="polite"></div>
+  </section>
+
+  <footer>
+    <div class="flame">🔥</div>
+    <p><b>Spirit in Battle</b> — explore, escaneie, transforme-se, lute.</p>
+    <p>Projeto em desenvolvimento · MVP 0.1 · alvo de validação: 17/04/2027</p>
+  </footer>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
+<script>
+(function(){
+  "use strict";
+
+  /* ================= Tabs ================= */
+  var tabButtons = document.querySelectorAll("nav.tabs button");
+  function activateTab(name){
+    tabButtons.forEach(function(b){ b.classList.toggle("active", b.dataset.tab === name); });
+    document.querySelectorAll("section.tab").forEach(function(s){
+      s.classList.toggle("active", s.id === "tab-" + name);
+    });
+    if(name === "personagens"){ animateBars(); }
+    window.scrollTo({top:0, behavior:"smooth"});
+  }
+  tabButtons.forEach(function(b){
+    b.addEventListener("click", function(){ activateTab(b.dataset.tab); });
+  });
+
+  /* ================= Stat bars ================= */
+  var barsDone = false;
+  function animateBars(){
+    if(barsDone) return; barsDone = true;
+    document.querySelectorAll(".bar i[data-w]").forEach(function(el){
+      requestAnimationFrame(function(){ el.style.width = el.dataset.w + "%"; });
+    });
+  }
+
+  /* ================= Dados das zonas ================= */
+  var CREATURES = {
+    terralith:{face:"🗿", name:"Terralith", el:"Terra"},
+    veltrix:{face:"🦅", name:"Veltrix", el:"Vento"},
+    nymara:{face:"🌊", name:"Nymara", el:"Água"},
+    lodara:{face:"🐸", name:"Lodara", el:"Veneno"},
+    lagarto:{face:"🦎", name:"Lagarto do Deserto", el:"Areia"}
+  };
+
+  /* Zonas em destaque (exemplos de design por bioma) */
+  var ZONES = {
+    "076":{ name:"Brasil", flag:"🇧🇷", zone:"Zona Tropical das Águas e Serras",
+      desc:"Floresta, rios gigantes, serras e litoral: o Brasil é um dos mapas mais ricos do jogo. A zona mistura biomas vizinhos, então o jogador encontra criaturas de água, terra e mangue a poucos quilômetros uma da outra — perfeito para montar uma coleção variada sem viajar longe.",
+      creatures:[
+        {c:"nymara", where:"Rios, cachoeiras e represas — a correnteza é o lar dela."},
+        {c:"terralith", where:"Serras e formações rochosas do interior e do litoral."},
+        {c:"lodara", where:"Manguezais e áreas alagadas da costa."},
+        {c:"veltrix", where:"Picos e mirantes altos, onde o vento nunca para."},
+        {c:"lagarto", where:"Caatinga e áreas secas do sertão."}
+      ], detailed:true },
+    "840":{ name:"Estados Unidos", flag:"🇺🇸", zone:"Zona dos Cânions e Grandes Lagos",
+      desc:"Do deserto do Arizona aos Grandes Lagos: cânions de pedra vermelha, planícies varridas pelo vento e rios enormes. Uma zona de contrastes, ótima para caçar criaturas de terra e areia no oeste e de água no norte.",
+      creatures:[
+        {c:"lagarto", where:"Desertos e cânions do sudoeste."},
+        {c:"terralith", where:"Montanhas Rochosas e formações de pedra."},
+        {c:"nymara", where:"Grandes Lagos e rios do norte."}
+      ]},
+    "392":{ name:"Japão", flag:"🇯🇵", zone:"Zona das Ilhas Vulcânicas",
+      desc:"Arquipélago de montanhas, vulcões e mar por todos os lados. Pontos de descoberta em templos de montanha, costas rochosas e florestas úmidas — vento e água dominam o elenco local.",
+      creatures:[
+        {c:"veltrix", where:"Picos e penhascos costeiros."},
+        {c:"nymara", where:"Rios de montanha e litoral."},
+        {c:"terralith", where:"Encostas vulcânicas e rochas antigas."}
+      ]},
+    "818":{ name:"Egito", flag:"🇪🇬", zone:"Zona do Nilo e das Areias Eternas",
+      desc:"Um rio verde cortando um oceano de areia. Fora do vale do Nilo, é território do trapaceiro das dunas; perto da água, a canalizadora reina. Zona de extremos: um passo errado e o bioma muda.",
+      creatures:[
+        {c:"lagarto", where:"Dunas e desertos — o reino dele."},
+        {c:"nymara", where:"Margens do rio Nilo."},
+        {c:"terralith", where:"Platôs rochosos e ruínas de pedra."}
+      ]},
+    "036":{ name:"Austrália", flag:"🇦🇺", zone:"Zona do Outback Vermelho",
+      desc:"Interior árido de terra vermelha, costa de mangues e recifes. O centro é areia e pedra; a borda é água e pântano. Colecionar os cinco aqui exige atravessar um continente.",
+      creatures:[
+        {c:"lagarto", where:"Outback e desertos do interior."},
+        {c:"lodara", where:"Manguezais da costa norte."},
+        {c:"nymara", where:"Costa e rios do leste."}
+      ]},
+    "352":{ name:"Islândia", flag:"🇮🇸", zone:"Zona do Gelo, Fogo e Cachoeiras",
+      desc:"Vulcões, geleiras e cachoeiras gigantes numa ilha só. Vento cortante nos penhascos, água despencando das montanhas e pedra vulcânica por toda parte.",
+      creatures:[
+        {c:"veltrix", where:"Penhascos e planaltos ventosos."},
+        {c:"nymara", where:"Cachoeiras e rios glaciais."},
+        {c:"terralith", where:"Campos de lava e montanhas vulcânicas."}
+      ]},
+    "356":{ name:"Índia", flag:"🇮🇳", zone:"Zona das Monções e do Himalaia",
+      desc:"Das neves do Himalaia aos manguezais de Bengala: a zona muda com a estação das monções, e os pontos de descoberta de água ficam muito mais ativos na época das chuvas.",
+      creatures:[
+        {c:"terralith", where:"Cordilheira do Himalaia."},
+        {c:"lodara", where:"Manguezais do delta do Ganges."},
+        {c:"nymara", where:"Rios sagrados e planícies alagadas."}
+      ]},
+    "124":{ name:"Canadá", flag:"🇨🇦", zone:"Zona dos Lagos Infinitos",
+      desc:"Florestas boreais, montanhas e mais lagos do que dá para contar. Zona fria e vasta, com criaturas de água e terra espalhadas por trilhas e margens remotas.",
+      creatures:[
+        {c:"nymara", where:"Lagos e rios do norte."},
+        {c:"terralith", where:"Montanhas Rochosas canadenses."},
+        {c:"veltrix", where:"Picos alpinos e vales ventosos."}
+      ]},
+    "484":{ name:"México", flag:"🇲🇽", zone:"Zona dos Vulcões e Desertos",
+      desc:"Vulcões nevados, desertos de cactos e costas dos dois oceanos. Areia e pedra no interior, água e mangue nas bordas — elenco completo para quem explorar tudo.",
+      creatures:[
+        {c:"lagarto", where:"Desertos do norte."},
+        {c:"terralith", where:"Vulcões e serras centrais."},
+        {c:"lodara", where:"Manguezais do Golfo e do Pacífico."}
+      ]},
+    "032":{ name:"Argentina", flag:"🇦🇷", zone:"Zona dos Andes e da Patagônia",
+      desc:"A cordilheira dos Andes de um lado, o vento patagônico do outro e os pampas no meio. Terra e vento disputam o protagonismo; a água aparece nos rios de degelo.",
+      creatures:[
+        {c:"terralith", where:"Cordilheira dos Andes."},
+        {c:"veltrix", where:"Estepes ventosas da Patagônia."},
+        {c:"nymara", where:"Rios de degelo e lagos do sul."}
+      ]},
+    "250":{ name:"França", flag:"🇫🇷", zone:"Zona dos Alpes e do Mediterrâneo",
+      desc:"Alpes nevados, rios calmos e costa mediterrânea. Zona compacta e densa em pontos de descoberta: dá para caçar nas montanhas de manhã e no litoral à tarde.",
+      creatures:[
+        {c:"terralith", where:"Alpes e Pireneus."},
+        {c:"nymara", where:"Rios e costa do Mediterrâneo."},
+        {c:"veltrix", where:"Picos alpinos e falésias."}
+      ]},
+    "156":{ name:"China", flag:"🇨🇳", zone:"Zona dos Rios Amarelos e Montanhas Sagradas",
+      desc:"Rios gigantes, montanhas de pedra calcária que parecem flutuar e desertos no oeste. Uma das zonas mais extensas do jogo, com biomas para todas as criaturas.",
+      creatures:[
+        {c:"nymara", where:"Rios Yangtzé e Amarelo."},
+        {c:"terralith", where:"Montanhas sagradas e cânions."},
+        {c:"lagarto", where:"Desertos do noroeste."}
+      ]},
+    "643":{ name:"Rússia", flag:"🇷🇺", zone:"Zona da Taiga Infinita",
+      desc:"A maior zona do mapa: floresta boreal sem fim, montanhas antigas e rios que congelam. Pontos de descoberta raros e distantes — recompensa para exploradores pacientes.",
+      creatures:[
+        {c:"terralith", where:"Urais e montanhas da Sibéria."},
+        {c:"nymara", where:"Rios siberianos e Lago Baikal."},
+        {c:"veltrix", where:"Planícies e costas do Ártico."}
+      ]},
+    "710":{ name:"África do Sul", flag:"🇿🇦", zone:"Zona da Savana e das Montanhas do Cabo",
+      desc:"Savana dourada, montanhas de mesa e dois oceanos se encontrando. Areia e pedra no interior, vento e água na costa — zona de safári de criaturas.",
+      creatures:[
+        {c:"lagarto", where:"Savana e áreas semiáridas."},
+        {c:"terralith", where:"Montanha da Mesa e Drakensberg."},
+        {c:"veltrix", where:"Cabos ventosos do litoral."}
+      ]},
+    "360":{ name:"Indonésia", flag:"🇮🇩", zone:"Zona das Ilhas Vulcânicas Tropicais",
+      desc:"Milhares de ilhas, vulcões ativos, floresta tropical e manguezais. Água e veneno dominam; cada ilha é quase um mini-mapa próprio.",
+      creatures:[
+        {c:"lodara", where:"Manguezais e pântanos costeiros."},
+        {c:"nymara", where:"Rios de selva e mar entre ilhas."},
+        {c:"terralith", where:"Vulcões das ilhas principais."}
+      ]}
+  };
+
+  /* Biomas genéricos para os demais países (exemplo de design) */
+  var BIOME_TEMPLATES = [
+    { zone:"Zona das Montanhas Antigas",
+      desc:"Terreno alto e rochoso domina esta zona de exemplo: trilhas de pedra, mirantes e vales profundos. Quem manda aqui é a criatura da terra, com o vento rondando os picos.",
+      creatures:[{c:"terralith", where:"Serras e formações rochosas."},
+                 {c:"veltrix", where:"Picos e penhascos ventosos."}] },
+    { zone:"Zona dos Rios e Lagoas",
+      desc:"Água por toda parte nesta zona de exemplo: rios, lagoas e margens verdes. A canalizadora aparece perto das correntezas e o lodo esconde armadilhas nas áreas alagadas.",
+      creatures:[{c:"nymara", where:"Rios, lagos e cachoeiras."},
+                 {c:"lodara", where:"Áreas alagadas e margens lamacentas."}] },
+    { zone:"Zona das Terras Secas",
+      desc:"Clima seco e sol forte nesta zona de exemplo: solo rachado, poeira e horizontes longos. Território perfeito para o trapaceiro das areias e para o guardião de pedra.",
+      creatures:[{c:"lagarto", where:"Áreas áridas e dunas."},
+                 {c:"terralith", where:"Platôs e afloramentos rochosos."}] },
+    { zone:"Zona Costeira dos Ventos",
+      desc:"Litoral recortado e vento constante nesta zona de exemplo: falésias, praias e mangues. Água e vento se encontram — e as criaturas dos dois elementos também.",
+      creatures:[{c:"veltrix", where:"Falésias e pontos altos da costa."},
+                 {c:"nymara", where:"Mar, rios costeiros e baías."},
+                 {c:"lodara", where:"Manguezais e estuários."}] },
+    { zone:"Zona das Florestas Úmidas",
+      desc:"Verde fechado e umidade alta nesta zona de exemplo: mata densa, riachos escondidos e clareiras misteriosas. O pântano e a correnteza dividem o território.",
+      creatures:[{c:"lodara", where:"Brejos e mata alagada."},
+                 {c:"nymara", where:"Riachos e quedas d'água na floresta."}] }
+  ];
+
+  function hashCode(s){ var h=0; for(var i=0;i<s.length;i++){ h=((h<<5)-h+s.charCodeAt(i))|0; } return Math.abs(h); }
+  function genericZone(id, englishName){
+    var t = BIOME_TEMPLATES[hashCode(String(id)+englishName) % BIOME_TEMPLATES.length];
+    return { name:englishName, flag:"🌐", zone:t.zone, desc:t.desc, creatures:t.creatures, generic:true };
+  }
+
+  /* ================= Mapa de São Paulo (SVG estilizado) ================= */
+  function saoPauloSVG(){
+    return '' +
+    '<div class="sp-map" role="img" aria-label="Mapa estilizado de São Paulo com zonas do jogo e pontos de descoberta">' +
+    '<svg viewBox="0 0 800 520" xmlns="http://www.w3.org/2000/svg">' +
+      '<defs>' +
+        '<linearGradient id="spSky" x1="0" y1="0" x2="0" y2="1">' +
+          '<stop offset="0" stop-color="#123a5e"/><stop offset="1" stop-color="#0d2138"/>' +
+        '</linearGradient>' +
+        '<linearGradient id="spSea" x1="0" y1="0" x2="0" y2="1">' +
+          '<stop offset="0" stop-color="#1b6ea8"/><stop offset="1" stop-color="#0f4a75"/>' +
+        '</linearGradient>' +
+      '</defs>' +
+      '<rect width="800" height="520" fill="url(#spSky)"/>' +
+      /* Serra da Cantareira (norte) */
+      '<path d="M0,120 L90,60 L180,105 L270,45 L370,95 L470,50 L570,100 L670,55 L800,110 L800,0 L0,0 Z" fill="#1e4d2e"/>' +
+      '<path d="M0,140 L110,85 L210,125 L320,70 L430,118 L540,75 L650,120 L800,80 L800,0 L0,0 Z" fill="#27663c" opacity=".75"/>' +
+      '<text x="400" y="42" text-anchor="middle" fill="#cdeacb" font-size="17" font-weight="700">🏔️ Serra da Cantareira</text>' +
+      '<text x="400" y="64" text-anchor="middle" fill="#9fd3a8" font-size="13">Território do Terralith 🗿</text>' +
+      /* Pico do Jaraguá (oeste, ponto alto) */
+      '<path d="M28,250 L88,168 L148,250 Z" fill="#2c5f46"/>' +
+      '<path d="M66,196 L88,168 L110,196 L98,188 L88,196 L78,188 Z" fill="#e8f4ff"/>' +
+      '<text x="88" y="272" text-anchor="middle" fill="#cdeacb" font-size="14" font-weight="700">Pico do Jaraguá</text>' +
+      '<text x="88" y="290" text-anchor="middle" fill="#9fd3a8" font-size="12">Veltrix 🦅 nos ventos</text>' +
+      /* Cidade (centro) */
+      '<g fill="#31456e">' +
+        '<rect x="300" y="205" width="26" height="70" rx="3"/><rect x="332" y="185" width="30" height="90" rx="3"/>' +
+        '<rect x="368" y="215" width="24" height="60" rx="3"/><rect x="398" y="175" width="32" height="100" rx="3"/>' +
+        '<rect x="436" y="200" width="26" height="75" rx="3"/><rect x="468" y="222" width="22" height="53" rx="3"/>' +
+      '</g>' +
+      '<g fill="#ffd98a"><circle cx="345" cy="205" r="3"/><circle cx="412" cy="198" r="3"/><circle cx="448" cy="222" r="3"/><circle cx="380" cy="235" r="3"/></g>' +
+      '<text x="400" y="300" text-anchor="middle" fill="#dbe4ff" font-size="16" font-weight="700">🏙️ São Paulo</text>' +
+      /* Rio Tietê */
+      '<path d="M0,330 C160,305 300,345 460,322 C600,302 700,330 800,312 L800,348 C680,366 580,338 450,358 C300,380 150,342 0,366 Z" fill="#2b7fb8"/>' +
+      '<text x="400" y="346" text-anchor="middle" fill="#dff2ff" font-size="14" font-weight="700">🌊 Rio Tietê — Nymara</text>' +
+      /* Represas (sul) */
+      '<ellipse cx="250" cy="435" rx="120" ry="42" fill="#2b7fb8"/>' +
+      '<ellipse cx="520" cy="448" rx="150" ry="46" fill="#256fa3"/>' +
+      '<text x="250" y="432" text-anchor="middle" fill="#dff2ff" font-size="14" font-weight="700">Represa Guarapiranga</text>' +
+      '<text x="250" y="452" text-anchor="middle" fill="#bfe3ff" font-size="12">Nymara 🌊</text>' +
+      '<text x="520" y="445" text-anchor="middle" fill="#dff2ff" font-size="14" font-weight="700">Represa Billings</text>' +
+      '<text x="520" y="465" text-anchor="middle" fill="#bfe3ff" font-size="12">Nymara 🌊 · Lodara 🐸 nas margens</text>' +
+      /* Área seca (leste) */
+      '<path d="M640,180 L800,160 L800,300 L660,300 C630,260 625,215 640,180 Z" fill="#8a6d2f" opacity=".55"/>' +
+      '<text x="722" y="222" text-anchor="middle" fill="#ffe9b0" font-size="14" font-weight="700">☀️ Zona Leste</text>' +
+      '<text x="722" y="242" text-anchor="middle" fill="#f3d98b" font-size="12">áreas secas · Lagarto 🦎</text>' +
+      /* Litoral / mangue (sudeste) */
+      '<path d="M800,520 L800,400 C720,420 660,470 640,520 Z" fill="url(#spSea)"/>' +
+      '<path d="M640,520 C660,470 720,420 800,400 L800,430 C735,448 690,485 672,520 Z" fill="#2e7d4f"/>' +
+      '<text x="742" y="492" text-anchor="middle" fill="#dff2ff" font-size="13" font-weight="700">🌊 Litoral</text>' +
+      '<text x="700" y="455" text-anchor="middle" fill="#cdeacb" font-size="12" font-weight="700">Mangue · Lodara 🐸</text>' +
+      /* Pontos de descoberta */
+      '<g font-size="24" text-anchor="middle">' +
+        '<text x="400" y="112">⭐</text><text x="88" y="160">⭐</text><text x="560" y="330">⭐</text>' +
+        '<text x="250" y="408">⭐</text><text x="722" y="268">⭐</text><text x="688" y="430">⭐</text>' +
+      '</g>' +
+      '<text x="24" y="500" fill="#a7b0d8" font-size="12.5">Mapa estilizado de exemplo (design) — não é cartografia real.</text>' +
+    '</svg>' +
+    '<div class="legend">' +
+      '<span><span class="pin-legend">⭐</span> Ponto de descoberta (exemplo)</span>' +
+      '<span><span class="dot" style="background:#27663c"></span> Serra / mata</span>' +
+      '<span><span class="dot" style="background:#2b7fb8"></span> Água</span>' +
+      '<span><span class="dot" style="background:#8a6d2f"></span> Área seca</span>' +
+      '<span><span class="dot" style="background:#31456e"></span> Cidade</span>' +
+    '</div></div>';
+  }
+
+  /* ================= Painel da zona ================= */
+  var panel = document.getElementById("zone-panel");
+  var currentId = null;
+
+  function creatureCard(item){
+    var c = CREATURES[item.c];
+    return '<div class="zc"><div class="face" aria-hidden="true">' + c.face + '</div>' +
+      '<div><h4>' + c.name + ' <span style="color:var(--muted);font-weight:600;font-size:13px;">· ' + c.el + '</span></h4>' +
+      '<p>' + item.where + '</p></div></div>';
+  }
+
+  function showZone(id, englishName){
+    currentId = id;
+    var z = ZONES[id] || genericZone(id, englishName || "Região");
+    var html = '';
+    html += '<div class="zone-head"><h3>' + z.flag + ' ' + z.name + '</h3>' +
+            '<span class="zone-tag">' + z.zone + '</span></div>';
+    html += '<p class="zone-desc">' + z.desc + '</p>';
+    if(z.detailed){
+      html += '<h4 style="margin-top:18px;font-size:19px;">🗺️ Exemplo de mapa do jogo: São Paulo</h4>';
+      html += '<p class="zone-desc">Assim ficaria a zona sobre o mapa real: cada habitat da cidade vira território de uma criatura, ' +
+              'com pontos de descoberta ⭐ espalhados para explorar e escanear. <b>Exemplo de design</b> — o MVP 0.1 usa 1 área de teste com 3 pontos.</p>';
+      html += saoPauloSVG();
+    }
+    html += '<h4 style="margin-top:18px;font-size:19px;">🐲 Monstros desta área</h4>';
+    html += '<div class="zone-creatures">' + z.creatures.map(creatureCard).join("") + '</div>';
+    if(z.generic){
+      html += '<p class="note">ℹ️ Zona gerada como <b>exemplo de design</b> a partir de um bioma plausível para a região.</p>';
+    }
+    panel.innerHTML = html;
+
+    document.querySelectorAll("#worldmap path.country").forEach(function(p){
+      p.classList.toggle("selected", p.dataset.id === String(id));
+    });
+    document.querySelectorAll("#quick-list .quick").forEach(function(b){
+      b.classList.toggle("active", b.dataset.id === String(id));
+    });
+  }
+
+  /* ================= Atalhos rápidos ================= */
+  var QUICK = ["076","840","392","818","036","352","356","124","484","032","250","156","643","710","360"];
+  var quickBox = document.getElementById("quick-list");
+  QUICK.forEach(function(id){
+    var z = ZONES[id]; if(!z) return;
+    var btn = document.createElement("button");
+    btn.className = "quick"; btn.dataset.id = id;
+    btn.textContent = z.flag + " " + z.name;
+    btn.addEventListener("click", function(){ showZone(id, z.name); });
+    quickBox.appendChild(btn);
+  });
+
+  /* ================= Mapa-múndi (D3 + topojson) ================= */
+  var PALETTE = ["#7fb069","#e6c65a","#e08a3c","#7fd8c9","#a3b18a","#f2cc8f","#81b29a","#e07a5f","#98c1d9","#c9ada7"];
+  function showFallback(){
+    var svg = document.getElementById("worldmap");
+    var fb = document.getElementById("map-fallback");
+    if(svg) svg.style.display = "none";
+    if(fb) fb.hidden = false;
+  }
+
+  function initMap(){
+    if(typeof d3 === "undefined" || typeof topojson === "undefined"){ showFallback(); return; }
+    var url = "https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json";
+    d3.json(url).then(function(world){
+      var countries = topojson.feature(world, world.objects.countries).features;
+      var svg = d3.select("#worldmap");
+      var width = 960, height = 500;
+      var projection = d3.geoNaturalEarth1().fitSize([width, height], {type:"FeatureCollection", features:countries});
+      var path = d3.geoPath(projection);
+      var g = svg.append("g");
+
+      /* oceano desenhado */
+      g.append("rect").attr("width", width).attr("height", height).attr("fill", "#123a5e");
+      g.append("path").attr("d", path({type:"Sphere"}))
+        .attr("fill", "#16456e").attr("stroke", "#2b6ea8").attr("stroke-width", 1.2);
+
+      g.selectAll("path.country")
+        .data(countries)
+        .join("path")
+        .attr("class", "country")
+        .attr("d", path)
+        .attr("fill", function(d){ return PALETTE[hashCode(String(d.id)) % PALETTE.length]; })
+        .attr("data-id", function(d){ return String(d.id); })
+        .on("click", function(event, d){
+          showZone(String(d.id), (d.properties && d.properties.name) || "Região");
+        })
+        .append("title")
+        .text(function(d){
+          var z = ZONES[String(d.id)];
+          return z ? z.name : ((d.properties && d.properties.name) || "");
+        });
+
+      var zoom = d3.zoom().scaleExtent([1, 8]).on("zoom", function(event){
+        g.attr("transform", event.transform);
+      });
+      svg.call(zoom);
+
+      if(currentId){
+        document.querySelectorAll("#worldmap path.country").forEach(function(p){
+          p.classList.toggle("selected", p.dataset.id === String(currentId));
+        });
+      }
+    }).catch(function(){ showFallback(); });
+  }
+
+  /* Estado inicial: Brasil selecionado */
+  showZone("076", "Brazil");
+  initMap();
+})();
+</script>
+</body>
+</html>
